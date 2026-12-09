@@ -77,7 +77,7 @@ export const journalSchema = z.object({
   category: z.enum(JOURNAL_CATEGORIES),
   candidateId: z.string().max(80).optional(),
   color: z.string().max(40).optional(),
-  rotation: z.number().min(-10).max(10).optional(),
+  rotation: z.number().min(-6).max(6).optional(),
   pinned: z.boolean().optional(),
   createdAt: isoDate,
   updatedAt: isoDate,

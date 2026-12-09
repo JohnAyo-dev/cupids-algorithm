@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -41,7 +41,7 @@ export function Compatibility() {
 
       {showAdd && <AddCandidate onDone={() => setShowAdd(false)} />}
 
-      {isLoading && <p className="text-muted">Loading…</p>}
+      {isLoading && <p className="text-muted">Loadingâ€¦</p>}
       {!isLoading && active.length === 0 && (
         <Card><p className="text-muted">No one added yet. Add someone when you're ready.</p></Card>
       )}
@@ -108,16 +108,19 @@ function CandidateCard({ candidate, report, rank }: { candidate: Candidate; repo
 function AddCandidate({ onDone }: { onDone: () => void }) {
   const [alias, setAlias] = useState("");
   const [description, setDescription] = useState("");
-  const [created, setCreated] = useState<Candidate | null>(null);
+  const [step, setStep] = useState<"name" | "gender">("name");
+  const [gender, setGender] = useState<Candidate["gender"] | "">("");
   const save = useSaveCandidate();
   const navigate = useNavigate();
 
-  const submit = async (e: FormEvent) => {
+  const [createdId, setCreatedId] = useState<string | null>(null);
+
+  const begin = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = alias.trim();
-    if (!trimmed || save.isPending) return;
+    if (!trimmed) return;
     const id = crypto.randomUUID();
-    const candidate: Candidate = {
+    await save.mutateAsync({
       id,
       alias: trimmed,
       description: description.trim(),
@@ -125,41 +128,57 @@ function AddCandidate({ onDone }: { onDone: () => void }) {
       evaluations: {},
       flags: [],
       updatedAt: new Date().toISOString(),
-    };
-    try {
-      await save.mutateAsync(candidate);
-      setCreated(candidate);
-    } catch {
-      // Mutation state is shown below; the candidate is not advanced until saved.
-    }
+    });
+    setCreatedId(id);
+    setStep("gender");
   };
 
-  const continueToRatings = async (gender?: Candidate["gender"]) => {
-    if (!created) return;
-    try {
-      if (gender) await save.mutateAsync({ ...created, gender, updatedAt: new Date().toISOString() });
-      onDone();
-      navigate(`/compatibility/${created.id}`);
-    } catch {
-      // Keep the selection screen open so the user can retry.
+  const finish = async (chosen?: Candidate["gender"]) => {
+    if (!createdId) return;
+    if (chosen) {
+      await save.mutateAsync({
+        id: createdId,
+        alias: alias.trim(),
+        gender: chosen,
+        description: description.trim(),
+        status: "active",
+        evaluations: {},
+        flags: [],
+        updatedAt: new Date().toISOString(),
+      });
     }
+    onDone();
+    navigate(`/compatibility/${createdId}`);
   };
 
-  if (created) return <section className="mb-8 rounded-3xl bg-surface border border-line p-6 grid gap-4 animate-pop" aria-labelledby="gender-title">
-    <h2 id="gender-title" className="text-2xl">Would you like to add {created.alias}'s gender?</h2>
-    <p className="text-sm text-muted">This is optional. We never guess from a name, and you can skip it.</p>
-    <div className="grid gap-2 sm:grid-cols-2">{GENDERS.filter((g) => g.value !== "prefer-not-to-say").map((g) =>
-      <Button key={g.value} variant="ghost" onClick={() => void continueToRatings(g.value)} disabled={save.isPending}>{g.label}</Button>
-    )}</div>
-    <div className="flex flex-wrap gap-3">
-      <Button variant="ghost" onClick={() => void continueToRatings("prefer-not-to-say")} disabled={save.isPending}>Prefer not to say</Button>
-      <Button onClick={() => void continueToRatings()} disabled={save.isPending}>{save.isPending ? "Saving…" : "Skip and rate"}</Button>
-    </div>
-    {save.isError && <p role="alert" className="text-burgundy">We couldn't save that choice. Please try again.</p>}
-  </section>;
+  if (step === "gender") {
+    return (
+      <div className="mb-8 rounded-3xl bg-surface border border-line p-6 grid gap-4 animate-rise">
+        <div>
+          <p className="text-xs uppercase tracking-[0.18em] text-rose font-semibold">Step 2</p>
+          <h2 className="text-2xl mt-1">How does {alias.trim()} identify?</h2>
+          <p className="text-sm text-muted mt-1">Optional. This stays private on this device.</p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {GENDERS.map((g) => (
+            <label key={g.value} className={`rounded-xl border p-3 min-h-11 flex items-center gap-3 cursor-pointer transition-all hover:-translate-y-0.5 ${gender === g.value ? "border-burgundy bg-blush" : "border-line"}`}>
+              <input type="radio" name="gender" value={g.value} checked={gender === g.value} onChange={() => setGender(g.value)} className="accent-burgundy" />
+              <span className="text-sm">{g.label}</span>
+            </label>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => void finish(gender || undefined)} disabled={save.isPending}>{save.isPending ? "Saving..." : "Continue to ratings"}</Button>
+          <Button variant="ghost" onClick={() => void finish(undefined)} disabled={save.isPending}>Skip</Button>
+          <Button variant="ghost" onClick={() => setStep("name")} disabled={save.isPending}>Back</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <form onSubmit={submit} className="mb-8 rounded-3xl bg-surface border border-line p-6 grid gap-4 animate-rise">
+    <form onSubmit={begin} className="mb-8 rounded-3xl bg-surface border border-line p-6 grid gap-4 animate-rise">
+      <p className="text-xs uppercase tracking-[0.18em] text-rose font-semibold">Step 1</p>
       <label className="grid gap-1 text-sm text-muted">
         Alias (a name or nickname only you will see)
         <input required maxLength={40} value={alias} onChange={(e) => setAlias(e.target.value)} className="rounded-xl border border-line bg-ivory px-4 py-3 text-ink" />
@@ -168,8 +187,8 @@ function AddCandidate({ onDone }: { onDone: () => void }) {
         A short note to remember them by (optional)
         <input maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl border border-line bg-ivory px-4 py-3 text-ink" />
       </label>
-      <div><Button type="submit" disabled={save.isPending}>{save.isPending ? "Adding…" : "Continue"}</Button></div>
-      {save.isError && <p role="alert" className="text-burgundy">We couldn't save this profile on your device. Please try again.</p>}
+      <div><Button type="submit">Continue</Button></div>
     </form>
   );
 }
+
