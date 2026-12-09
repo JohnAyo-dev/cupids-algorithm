@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* Design tokens. Light values by default, dark values via device setting or data-theme. */
+:root {
+  --ivory: #fbf6ef;
+  --surface: #ffffff;
+  --blush: #f1d9d6;
+  --rose: #b97a80;
+  --burgundy: #6d1f2e;
+  --ink: #2e1a1f;
+  --muted: #6b5358;
+  --line: #ead9d3;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ivory: #1f1518;
+    --surface: #2a1d21;
+    --blush: #3a2730;
+    --rose: #d9a5aa;
+    --burgundy: #f0c4cb;
+    --ink: #f6ecea;
+    --muted: #c9b5b8;
+    --line: #4a343b;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ivory: #1f1518;
+  --surface: #2a1d21;
+  --blush: #3a2730;
+  --rose: #d9a5aa;
+  --burgundy: #f0c4cb;
+  --ink: #f6ecea;
+  --muted: #c9b5b8;
+  --line: #4a343b;
+  color-scheme: dark;
+}
+
+/* Map tokens to Tailwind utilities (bg-ivory, text-burgundy, etc.). */
+@theme inline {
+  --color-ivory: var(--ivory);
+  --color-surface: var(--surface);
+  --color-blush: var(--blush);
+  --color-rose: var(--rose);
+  --color-burgundy: var(--burgundy);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-body: "Quicksand", system-ui, sans-serif;
+}
+
+@layer base {
+  html, body {
+    background: var(--ivory);
+    color: var(--ink);
+    font-family: var(--font-body);
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+  :focus-visible {
+    outline: 2px solid var(--burgundy);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
