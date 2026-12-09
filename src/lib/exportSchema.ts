@@ -62,6 +62,7 @@ export const flagSchema = z.object({
 export const candidateSchema = z.object({
   id: z.string().min(1).max(80),
   alias: z.string().min(1).max(40),
+  gender: z.enum(["woman", "man", "non-binary", "other", "prefer-not-to-say"]).optional(),
   description: z.string().max(300),
   status: z.enum(["active", "archived"]),
   evaluations: z.record(z.string().max(80), evaluationSchema),
@@ -75,6 +76,9 @@ export const journalSchema = z.object({
   content: z.string().max(20000),
   category: z.enum(JOURNAL_CATEGORIES),
   candidateId: z.string().max(80).optional(),
+  color: z.string().max(40).optional(),
+  rotation: z.number().min(-10).max(10).optional(),
+  pinned: z.boolean().optional(),
   createdAt: isoDate,
   updatedAt: isoDate,
 });

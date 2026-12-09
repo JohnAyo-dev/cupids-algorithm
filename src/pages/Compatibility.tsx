@@ -1,11 +1,19 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { useCandidates, useCriteria, useSaveCandidate } from "../features/data";
 import type { Candidate } from "../lib/exportSchema";
 import { scoreCandidate, type ScoreReport } from "../lib/scoring";
+
+const GENDERS = [
+  { value: "woman", label: "Woman" },
+  { value: "man", label: "Man" },
+  { value: "non-binary", label: "Non-binary" },
+  { value: "other", label: "Other" },
+  { value: "prefer-not-to-say", label: "Prefer not to say" },
+] as const;
 
 export function Compatibility() {
   const { data: candidates = [], isLoading } = useCandidates();
@@ -26,7 +34,7 @@ export function Compatibility() {
 
       <div className="flex flex-wrap gap-3 mb-8">
         <Button onClick={() => setShowAdd((v) => !v)}>{showAdd ? "Close" : "Add someone"}</Button>
-        <Link to="/compatibility/criteria" className="rounded-full border border-burgundy text-burgundy px-6 py-3 font-semibold min-h-11 inline-flex items-center">
+        <Link to="/compatibility/criteria" className="rounded-full border border-burgundy text-burgundy px-6 py-3 font-semibold min-h-11 inline-flex items-center hover:bg-blush transition">
           Adjust what matters
         </Link>
       </div>
@@ -100,28 +108,58 @@ function CandidateCard({ candidate, report, rank }: { candidate: Candidate; repo
 function AddCandidate({ onDone }: { onDone: () => void }) {
   const [alias, setAlias] = useState("");
   const [description, setDescription] = useState("");
+  const [created, setCreated] = useState<Candidate | null>(null);
   const save = useSaveCandidate();
+  const navigate = useNavigate();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = alias.trim();
-    if (!trimmed) return;
-    await save.mutateAsync({
-      id: crypto.randomUUID(),
+    if (!trimmed || save.isPending) return;
+    const id = crypto.randomUUID();
+    const candidate: Candidate = {
+      id,
       alias: trimmed,
       description: description.trim(),
       status: "active",
       evaluations: {},
       flags: [],
       updatedAt: new Date().toISOString(),
-    });
-    setAlias("");
-    setDescription("");
-    onDone();
+    };
+    try {
+      await save.mutateAsync(candidate);
+      setCreated(candidate);
+    } catch {
+      // Mutation state is shown below; the candidate is not advanced until saved.
+    }
   };
 
+  const continueToRatings = async (gender?: Candidate["gender"]) => {
+    if (!created) return;
+    try {
+      if (gender) await save.mutateAsync({ ...created, gender, updatedAt: new Date().toISOString() });
+      onDone();
+      navigate(`/compatibility/${created.id}`);
+    } catch {
+      // Keep the selection screen open so the user can retry.
+    }
+  };
+
+  if (created) return <section className="mb-8 rounded-3xl bg-surface border border-line p-6 grid gap-4 animate-pop" aria-labelledby="gender-title">
+    <h2 id="gender-title" className="text-2xl">Would you like to add {created.alias}'s gender?</h2>
+    <p className="text-sm text-muted">This is optional. We never guess from a name, and you can skip it.</p>
+    <div className="grid gap-2 sm:grid-cols-2">{GENDERS.filter((g) => g.value !== "prefer-not-to-say").map((g) =>
+      <Button key={g.value} variant="ghost" onClick={() => void continueToRatings(g.value)} disabled={save.isPending}>{g.label}</Button>
+    )}</div>
+    <div className="flex flex-wrap gap-3">
+      <Button variant="ghost" onClick={() => void continueToRatings("prefer-not-to-say")} disabled={save.isPending}>Prefer not to say</Button>
+      <Button onClick={() => void continueToRatings()} disabled={save.isPending}>{save.isPending ? "Saving…" : "Skip and rate"}</Button>
+    </div>
+    {save.isError && <p role="alert" className="text-burgundy">We couldn't save that choice. Please try again.</p>}
+  </section>;
+
   return (
-    <form onSubmit={submit} className="mb-8 rounded-3xl bg-surface border border-line p-6 grid gap-4">
+    <form onSubmit={submit} className="mb-8 rounded-3xl bg-surface border border-line p-6 grid gap-4 animate-rise">
       <label className="grid gap-1 text-sm text-muted">
         Alias (a name or nickname only you will see)
         <input required maxLength={40} value={alias} onChange={(e) => setAlias(e.target.value)} className="rounded-xl border border-line bg-ivory px-4 py-3 text-ink" />
@@ -130,7 +168,8 @@ function AddCandidate({ onDone }: { onDone: () => void }) {
         A short note to remember them by (optional)
         <input maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl border border-line bg-ivory px-4 py-3 text-ink" />
       </label>
-      <div><Button type="submit" disabled={save.isPending}>Add</Button></div>
+      <div><Button type="submit" disabled={save.isPending}>{save.isPending ? "Adding…" : "Continue"}</Button></div>
+      {save.isError && <p role="alert" className="text-burgundy">We couldn't save this profile on your device. Please try again.</p>}
     </form>
   );
 }

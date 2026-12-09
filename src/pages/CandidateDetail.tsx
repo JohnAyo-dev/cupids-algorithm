@@ -20,12 +20,18 @@ export function CandidateDetail() {
   return <Editor key={candidate.id} candidate={candidate} criteria={criteria} />;
 }
 
-const EMPTY: Evaluation = { score: null, confidence: "unknown", notes: "" };
+const EMPTY: Evaluation = { score: 5, confidence: "observed", notes: "" };
 
 function Editor({ candidate, criteria }: { candidate: Candidate; criteria: Criterion[] }) {
   const navigate = useNavigate();
   const save = useSaveCandidate();
-  const [evals, setEvals] = useState<Record<string, Evaluation>>(candidate.evaluations);
+  const [evals, setEvals] = useState<Record<string, Evaluation>>(() => {
+    const base = { ...candidate.evaluations };
+    for (const c of criteria) {
+      if (!base[c.id]) base[c.id] = { ...EMPTY };
+    }
+    return base;
+  });
   const [flags, setFlags] = useState<Flag[]>(candidate.flags);
   const [flagText, setFlagText] = useState("");
   const [flagKind, setFlagKind] = useState<Flag["kind"]>("green");

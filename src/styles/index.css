@@ -59,6 +59,7 @@
     color: var(--ink);
     font-family: var(--font-body);
   }
+  html { scroll-behavior: smooth; }
   h1, h2, h3 {
     font-family: var(--font-display);
     font-weight: 600;
@@ -75,4 +76,61 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; } to { opacity: 1; }
+}
+@keyframes floaty {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes pop {
+  0% { transform: scale(0.96); opacity: 0; }
+  70% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-rise { animation: rise .55s cubic-bezier(.22,1,.36,1) both; }
+.animate-fade { animation: fade-in .5s ease both; }
+.animate-floaty { animation: floaty 5s ease-in-out infinite; }
+.animate-pop { animation: pop .35s cubic-bezier(.22,1,.36,1) both; }
+.stagger > * { animation: rise .55s cubic-bezier(.22,1,.36,1) both; }
+.stagger > *:nth-child(2) { animation-delay: .06s; }
+.stagger > *:nth-child(3) { animation-delay: .12s; }
+.stagger > *:nth-child(4) { animation-delay: .18s; }
+.stagger > *:nth-child(5) { animation-delay: .24s; }
+.stagger > *:nth-child(6) { animation-delay: .3s; }
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+.mouse-glow {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 20%), color-mix(in oklab, var(--rose) 18%, transparent), transparent 60%);
+  transition: background .15s ease-out;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .mouse-glow { display: none; }
+}
+
+@media (hover: hover) {
+  a, button, select, input[type="range"] { transition-property: color, background-color, border-color, box-shadow, opacity, transform; }
+}
+
+.sticky-note {
+  border-radius: 4px;
+  box-shadow: 0 8px 18px rgba(46,26,31,0.10), 0 1px 2px rgba(46,26,31,0.06);
+  transform: rotate(var(--rot, -1deg));
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.sticky-note:hover { transform: rotate(0deg) translateY(-4px) scale(1.01); box-shadow: 0 14px 28px rgba(46,26,31,0.16); }
+.sticky-note::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 28px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.04), transparent); border-radius: 4px 4px 0 0; pointer-events: none;
 }
